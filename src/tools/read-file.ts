@@ -1,8 +1,21 @@
 import {readFile} from "node:fs/promises";
+import path from "node:path";
 
-export async function readFileTool(path: string){
+export async function readFileTool(filePath: string){
     try {
-         const content = await readFile(path, "utf-8");
+        const workspace = path.resolve(process.cwd());
+        const resolvedPath = path.resolve(workspace, filePath);
+        const relativePath = path.relative(workspace, resolvedPath);
+
+
+        if (
+            relativePath === ".." ||
+            relativePath.startsWith(`..${path.sep}`) ||
+            path.isAbsolute(relativePath)
+        ) {
+            throw new Error("Access outside the project workspace is not allowed");
+        }
+         const content = await readFile(resolvedPath, "utf-8");
 
         return {
             success: true,

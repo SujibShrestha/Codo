@@ -1,8 +1,7 @@
 
 import { config } from "dotenv";
 import { parseArgs } from "node:util";
-import { client } from "./llm/client.js";
-
+import {runAgent} from "./agent/loop.js";
 config();
 
 const { values } = parseArgs({
@@ -24,16 +23,10 @@ async function main() {
         process.exit(1);
     }
 
-    const response = await client.responses.create({
-        model: values.model,
-        input: values.prompt,
-        max_output_tokens: 1000,
-    });
-
-    console.log("\nCodo:", response.output_text);
+    await runAgent(values.prompt, values.model);
 }
 
 main().catch((error) => {
-    console.error("Agent error:", error);
+    console.error("Codo error:", error);
     process.exit(1);
 });
