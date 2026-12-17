@@ -1,25 +1,39 @@
-import {config} from "dotenv";
-import {parseArgs} from "node:util";
-import { OpenAI } from "openai/client";
+
+import { config } from "dotenv";
+import { parseArgs } from "node:util";
+import { client } from "./llm/client.js";
 
 config();
 
-const {values} = parseArgs({
+const { values } = parseArgs({
     options: {
-        prompt:{type:"string",short:"p"},
-        model:{type:"string",default:"gpt-oss-120b"},
-    }
+        prompt: {
+            type: "string",
+            short: "p",
+        },
+        model: {
+            type: "string",
+            default: "openai/gpt-oss-120b",
+        },
+    },
 });
 
-if(!values.prompt){
-    console.error("Missing prompt argument");
-    process.exit(1); //failed
+async function main() {
+    if (!values.prompt) {
+        console.error("Missing prompt argument");
+        process.exit(1);
+    }
+
+    const response = await client.responses.create({
+        model: values.model,
+        input: values.prompt,
+        max_output_tokens: 1000,
+    });
+
+    console.log("\nCodo:", response.output_text);
 }
 
-const client = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
+main().catch((error) => {
+    console.error("Agent error:", error);
+    process.exit(1);
 });
-
-
-
