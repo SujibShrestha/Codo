@@ -6,6 +6,7 @@ import { readFileTool } from "./read-file.js";
 import { listFilesTool } from "./list-file.js";
 import {writeFileTool} from "./write-file.js"
 import { editFileTool } from "./edit-file.js";
+import { executeCommandTool } from "./execute-file.js";
 
 export const tools: ChatCompletionTool[] = [
     {
@@ -76,6 +77,23 @@ export const tools: ChatCompletionTool[] = [
             },
         },
     },
+    {
+        type: "function",
+        function: {
+            name: "execute_command",
+            description: "Execute a command in the project workspace.",
+            parameters: {
+                type: "object",
+                properties: {
+                    command: { type: "string" },
+                    args: { type: "array", items: { type: "string" } },
+                    directory: { type: "string" },
+                },
+                required: ["command"],
+                additionalProperties: false,
+            },
+        },
+    },
 ];
 
 export async function executeTool(
@@ -102,6 +120,11 @@ export async function executeTool(
             const schema = z.object({ path: z.string(), old_text: z.string(), new_text: z.string() });
             const parsed = schema.parse(args);
             return await editFileTool(parsed.path, parsed.old_text, parsed.new_text);
+        }
+        case "execute_command":{
+            const schema = z.object({ command: z.string(), args: z.array(z.string()).optional(), directory: z.string().optional() });
+            const parsed = schema.parse(args);
+            return await executeCommandTool(parsed.command, parsed.args ?? [], parsed.directory ?? '.');
         }
         default:
             throw new Error(`Unknown tool: ${name}`);
