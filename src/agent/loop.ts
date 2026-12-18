@@ -11,6 +11,7 @@ Rules:
 - Use read_file when you need to inspect a file.
 - Use list_files to explore directories.
 - For list_files, provide the argument "path", using "." for the root.
+- Use write_file to create new files when requested.
 - Never pretend you have read a file you haven't accessed.
 - Explain what you did.
 - If a tool fails, explain the error.

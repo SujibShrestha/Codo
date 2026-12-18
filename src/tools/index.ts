@@ -3,6 +3,7 @@ import type { ChatCompletionTool } from "openai/resources/chat/completions";
 
 import { readFileTool } from "./read-file.js";
 import { listFilesTool } from "./list-file.js";
+import {writeFileTool} from "./write-file.js"
 
 export const tools: ChatCompletionTool[] = [
     {
@@ -40,7 +41,22 @@ export const tools: ChatCompletionTool[] = [
                 additionalProperties: false,
             },
         }
-    }
+    },{
+    type: "function",
+    function: {
+        name: "write_file",
+        description: "Create or write a file in the project workspace.",
+        parameters: {
+            type: "object",
+            properties: {
+                path: { type: "string" },
+                content: { type: "string" },
+            },
+            required: ["path", "content"],
+            additionalProperties: false,
+        },
+    },
+},
 ];
 
 export async function executeTool(
@@ -52,7 +68,8 @@ export async function executeTool(
             return await readFileTool(args.path);
         case "list_files":
             return await listFilesTool(args.path);
-
+        case "write_file":
+            return await writeFileTool(args.path, (args as any).content);
         default:
             throw new Error(`Unknown tool: ${name}`);
     }
