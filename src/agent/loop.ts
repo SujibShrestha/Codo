@@ -12,6 +12,10 @@ Rules:
 - Use list_files to explore directories.
 - For list_files, provide the argument "path", using "." for the root.
 - Use write_file to create new files when requested.
+- Use edit_file to modify existing files.
+- Always read a file before editing it.
+- Provide the exact existing text when using edit_file.
+- Do not use write_file to modify existing files.
 - Never pretend you have read a file you haven't accessed.
 - Explain what you did.
 - If a tool fails, explain the error.
@@ -57,17 +61,7 @@ export async function runAgent(prompt: string,model: string) {
 
             try {
                 const args: unknown = JSON.parse(toolCall.function.arguments);
-
-                
-                if (
-                    typeof args !== "object" ||
-                    args === null ||
-                    typeof (args as { path?: unknown }).path !== "string"
-                ) {
-                    throw new Error("Invalid tool arguments");
-                } 
-                
-                
+       
                 const result = await executeTool(
                     name,
                     args as { path: string }

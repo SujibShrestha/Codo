@@ -1,9 +1,11 @@
 
 import type { ChatCompletionTool } from "openai/resources/chat/completions";
+import { z } from "zod";
 
 import { readFileTool } from "./read-file.js";
 import { listFilesTool } from "./list-file.js";
 import {writeFileTool} from "./write-file.js"
+import { editFileTool } from "./edit-file.js";
 
 export const tools: ChatCompletionTool[] = [
     {
@@ -57,6 +59,23 @@ export const tools: ChatCompletionTool[] = [
         },
     },
 },
+    {
+        type: "function",
+        function: {
+            name: "edit_file",
+            description: "Edit a file in the project workspace.",
+            parameters: {
+                type: "object",
+                properties: {
+                    path: { type: "string" },
+                    old_text: { type: "string" },
+                    new_text: { type: "string" },
+                },
+                required: ["path", "old_text", "new_text"],
+                additionalProperties: false,
+            },
+        },
+    },
 ];
 
 export async function executeTool(
@@ -64,12 +83,26 @@ export async function executeTool(
     args: { path: string }
 ) {
     switch (name) {
-        case "read_file":
-            return await readFileTool(args.path);
-        case "list_files":
-            return await listFilesTool(args.path);
-        case "write_file":
-            return await writeFileTool(args.path, (args as any).content);
+        case "read_file":{
+            const schema = z.object({ path: z.string() });
+            const parsed = schema.parse(args);
+            return await readFileTool(parsed.path);
+        }
+        case "list_files":{
+            const schema = z.object({ path: z.string() });
+            const parsed = schema.parse(args);
+            return await listFilesTool(parsed.path);
+        }
+        case "write_file":{
+            const schema = z.object({ path: z.string(), content: z.string() });
+            const parsed = schema.parse(args);
+            return await writeFileTool(parsed.path, parsed.content);
+        }
+        case "edit_file":{
+            const schema = z.object({ path: z.string(), old_text: z.string(), new_text: z.string() });
+            const parsed = schema.parse(args);
+            return await editFileTool(parsed.path, parsed.old_text, parsed.new_text);
+        }
         default:
             throw new Error(`Unknown tool: ${name}`);
     }
