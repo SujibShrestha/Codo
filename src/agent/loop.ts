@@ -1,6 +1,7 @@
 import { ChatCompletionMessageParam } from "openai/resources.js";
 import {client} from "../llm/client.js";
 import {executeTool,tools} from "../tools/index.js";
+import { getProjectContext } from "../context/project-context.js";
 
 // const SYSTEM_PROMPT = `
 // You are Codo, an AI coding agent.
@@ -39,21 +40,26 @@ Available tools:
 - edit_file: Modify existing files.
 - execute_command: Execute approved terminal commands.
 
-Rules:
-1. Use tools only when necessary.
-2. Do not repeatedly inspect the same files.
-3. When asked to run a command, use execute_command directly.
-4. Do not use list_files or read_file unless necessary.
-5. After receiving a successful command result, answer the user.
-6. If a command fails, explain the error.
-7. Never claim a command succeeded if its exit code is non-zero.
-8. Do not call tools unnecessarily.
-9. Always explain what you did.
+PROJECT RULES:
+1. Use the provided project context to understand the codebase.
+2. Never assume a file exists without checking.
+3. Read relevant files before modifying them.
+4. Use edit_file for modifying existing files.
+5. Use write_file for creating new files.
+6. Use execute_command to run tests and builds when appropriate.
+7. Explain errors and never pretend an operation succeeded.
+8. Avoid unnecessary tool calls.
+9. Summarize your changes after completing a task.
+
+You are operating inside the current project workspace.
 `;
 
 export async function runAgent(prompt: string,model: string) {
     const messages:ChatCompletionMessageParam[] = [
-        {role: "system", content: SYSTEM_PROMPT},
+        {role: "system", content: SYSTEM_PROMPT + `
+            PROJECT CONTEXT:
+            ${JSON.stringify(await getProjectContext(), null, 2)}
+        `},
         {role: "user", content: prompt},
     ];
 
