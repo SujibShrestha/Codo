@@ -20,7 +20,6 @@ export async function executeCommandTool(
 
         // Prevent executing commands outside the workspace
         if (
-            relative ||
             relative === ".." ||
             relative.startsWith(`..${path.sep}`) ||
             path.isAbsolute(relative)

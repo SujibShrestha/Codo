@@ -65,12 +65,12 @@ export async function runAgent(prompt: string,model: string) {
 
     const MAX_ITERATIONS = 8;
 
-    for (let i = 0; i < MAX_ITERATIONS; i++) {
+    for (let i = 0; i <= MAX_ITERATIONS; i++) {
+        const isFinalTurn = i === MAX_ITERATIONS;
         const response = await client.chat.completions.create({
             model,
             messages,
-            tools,
-            tool_choice: "auto"
+            ...(isFinalTurn ? {} : { tools, tool_choice: "auto" as const }),
         });
 
         const message = response.choices[0]?.message;
@@ -98,10 +98,7 @@ export async function runAgent(prompt: string,model: string) {
             try {
                 const args: unknown = JSON.parse(toolCall.function.arguments);
        
-                const result = await executeTool(
-                    name,
-                    args as { path: string }
-                );
+                const result = await executeTool(name, args);
 
                 messages.push({
                     role: "tool",

@@ -98,7 +98,7 @@ export const tools: ChatCompletionTool[] = [
 
 export async function executeTool(
     name: string,
-    args: { path: string }
+    args: unknown
 ) {
     switch (name) {
         case "read_file":{

@@ -41,7 +41,7 @@ export async function editFileTool(
         }
 
         // Replace the matching text
-        const updatedContent = content.replace(oldText, newText);
+        const updatedContent = content.replace(oldText, () => newText);
 
         // Save changes
         await writeFile(target, updatedContent, "utf-8");
