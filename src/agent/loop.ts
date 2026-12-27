@@ -2,7 +2,7 @@ import { ChatCompletionMessageParam } from "openai/resources.js";
 import {client} from "../llm/client.js";
 import {executeTool,tools} from "../tools/index.js";
 import { getProjectContext } from "../context/project-context.js";
-
+import { loadSession, saveSession } from "../sessions/session.js";
 // const SYSTEM_PROMPT = `
 // You are Codo, an AI coding agent.
 
@@ -54,14 +54,20 @@ PROJECT RULES:
 You are operating inside the current project workspace.
 `;
 
-export async function runAgent(prompt: string,model: string) {
-    const messages:ChatCompletionMessageParam[] = [
+export async function runAgent(prompt: string, model: string, sessionId = "default") {
+    const history = await loadSession(sessionId);
+    const messages: ChatCompletionMessageParam[] = [
         {role: "system", content: SYSTEM_PROMPT + `
             PROJECT CONTEXT:
             ${JSON.stringify(await getProjectContext(), null, 2)}
         `},
+        ...history,
         {role: "user", content: prompt},
     ];
+
+    // Persist all messages after the system prompt
+    const save = () => saveSession(sessionId, messages.slice(1));
+    await save();
 
     const MAX_ITERATIONS = 8;
 
@@ -82,7 +88,8 @@ export async function runAgent(prompt: string,model: string) {
         messages.push(message);
 
         // IF there is no tool calls, the agent is finished
-        if(!message.tool_calls?.length) {
+        if(isFinalTurn || !message.tool_calls?.length) {
+            await save();
             console.log("\nCodo:", message.content ?? "");
             return;
         }
@@ -123,6 +130,7 @@ export async function runAgent(prompt: string,model: string) {
             }
         }
 
+        await save();
     }
 
     console.log("Codo: Maximum tool iterations reached.");
